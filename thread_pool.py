@@ -110,3 +110,15 @@ class ThreadPool:
                 self.completed_tasks += 1
 
             print(f"Worker {worker_id} finished Task {task.task_id}.")
+
+    def shutdown(self):
+        print("Graceful shutdown requested.")
+
+        with self.condition:
+            self.is_shutdown = True
+            self.condition.notify_all()
+
+        for worker in self.workers:
+            worker.join()
+
+        print("ThreadPool stopped.")
