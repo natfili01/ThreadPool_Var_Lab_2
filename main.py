@@ -45,12 +45,19 @@ def main():
         producer_thread.start()
         producers.append(producer_thread)
 
+    time.sleep(3)
+    pool.pause()
+
+    time.sleep(5)
+    pool.resume()
+
     for producer_thread in producers:
         producer_thread.join()
 
     print("All producers finished creating tasks.")
 
     pool.shutdown()
+    pool.print_metrics()
 
 
 if __name__ == "__main__":

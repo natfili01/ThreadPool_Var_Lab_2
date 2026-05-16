@@ -29,6 +29,8 @@ class ThreadPool:
         self.workers = []
 
         self.is_shutdown = False
+        self.is_paused = False
+
         self.created_tasks = 0
         self.accepted_tasks = 0
         self.rejected_tasks = 0
@@ -54,6 +56,13 @@ class ThreadPool:
         with self.condition:
             self.created_tasks += 1
 
+            if self.is_shutdown:
+                self.rejected_tasks += 1
+                print(
+                    f"Task {task.task_id} rejected because ThreadPool is shutting down."
+                )
+                return False
+
             projected_queue_duration = self.total_queue_duration + task.duration
 
             if projected_queue_duration > self.max_queue_duration:
@@ -70,6 +79,7 @@ class ThreadPool:
             self.queue.append(task)
             self.total_queue_duration += task.duration
             self.accepted_tasks += 1
+
             self.max_queue_duration_reached = max(
                 self.max_queue_duration_reached,
                 self.total_queue_duration
@@ -92,7 +102,7 @@ class ThreadPool:
 
         while True:
             with self.condition:
-                while not self.queue and not self.is_shutdown:
+                while (not self.queue or self.is_paused) and not self.is_shutdown:
                     self.condition.wait()
 
                 if self.is_shutdown and not self.queue:
@@ -121,7 +131,19 @@ class ThreadPool:
                 self.completed_tasks += 1
                 self.total_execution_time += execution_time
                 self.total_waiting_time += waiting_time
+
             print(f"Worker {worker_id} finished Task {task.task_id}.")
+
+    def pause(self):
+        with self.condition:
+            self.is_paused = True
+            print("ThreadPool paused.")
+
+    def resume(self):
+        with self.condition:
+            self.is_paused = False
+            self.condition.notify_all()
+            print("ThreadPool resumed.")
 
     def shutdown(self):
         print("Shutdown requested.")
@@ -135,13 +157,15 @@ class ThreadPool:
 
         print("ThreadPool stopped.")
 
-    def print_metrics(self):
-        print("\n========== METRICS ==========")
-        print(f"Worker count: {self.worker_count}")
-        print(f"Created tasks: {self.created_tasks}")
-        print(f"Accepted tasks: {self.accepted_tasks}")
-        print(f"Rejected tasks: {self.rejected_tasks}")
-        print(f"Completed tasks: {self.completed_tasks}")
+    def print_metrics(self, filename: str = "metrics_report.txt"):
+        lines = []
+
+        lines.append("========== METRICS ==========")
+        lines.append(f"Worker count: {self.worker_count}")
+        lines.append(f"Created tasks: {self.created_tasks}")
+        lines.append(f"Accepted tasks: {self.accepted_tasks}")
+        lines.append(f"Rejected tasks: {self.rejected_tasks}")
+        lines.append(f"Completed tasks: {self.completed_tasks}")
 
         if self.completed_tasks > 0:
             average_execution_time = self.total_execution_time / self.completed_tasks
@@ -155,8 +179,17 @@ class ThreadPool:
         else:
             average_queue_length = 0
 
-        print(f"Average task execution time: {average_execution_time:.2f} sec")
-        print(f"Average waiting time in queue: {average_waiting_time:.2f} sec")
-        print(f"Average queue length: {average_queue_length:.2f}")
-        print(f"Max queue duration reached: {self.max_queue_duration_reached} sec")
-        print("=============================\n")       
+        lines.append(f"Average task execution time: {average_execution_time:.2f} sec")
+        lines.append(f"Average waiting time in queue: {average_waiting_time:.2f} sec")
+        lines.append(f"Average queue length: {average_queue_length:.2f}")
+        lines.append(f"Max queue duration reached: {self.max_queue_duration_reached} sec")
+        lines.append("=============================")
+
+        metrics_text = "\n".join(lines)
+
+        print("\n" + metrics_text + "\n")
+
+        with open(filename, "w", encoding="utf-8") as file:
+            file.write(metrics_text)
+
+        print(f"Metrics saved to file: {filename}")
