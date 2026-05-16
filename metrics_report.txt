@@ -1,11 +1,11 @@
 ========== METRICS ==========
 Worker count: 4
 Created tasks: 30
-Accepted tasks: 13
-Rejected tasks: 17
-Completed tasks: 13
-Average task execution time: 8.93 sec
-Average waiting time in queue: 8.06 sec
-Average queue length: 3.38
-Max queue duration reached: 58 sec
+Accepted tasks: 12
+Rejected tasks: 18
+Completed tasks: 7
+Average task execution time: 9.43 sec
+Average waiting time in queue: 3.65 sec
+Average queue length: 3.25
+Max queue duration reached: 60 sec
 =============================

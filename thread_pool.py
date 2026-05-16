@@ -157,6 +157,28 @@ class ThreadPool:
 
         print("ThreadPool stopped.")
 
+    def shutdown_immediate(self):
+        print("Immediate shutdown requested.")
+
+        with self.condition:
+            discarded_tasks = len(self.queue)
+            discarded_duration = self.total_queue_duration
+
+            self.queue.clear()
+            self.total_queue_duration = 0
+            self.is_shutdown = True
+
+            self.condition.notify_all()
+
+        for worker in self.workers:
+            worker.join()
+
+        print(
+            f"ThreadPool stopped immediately. "
+            f"Discarded tasks: {discarded_tasks}. "
+            f"Discarded queue duration: {discarded_duration} sec."
+        )
+
     def print_metrics(self, filename: str = "metrics_report.txt"):
         lines = []
 

@@ -56,7 +56,8 @@ def main():
 
     print("All producers finished creating tasks.")
 
-    pool.shutdown()
+    #pool.shutdown()
+    pool.shutdown_immediate()
     pool.print_metrics()
 
 
