@@ -47,6 +47,38 @@ class ThreadPool:
 
         print(f"ThreadPool started with {self.worker_count} workers.")
 
+
+        def add_task(self, task: Task) -> bool:
+            with self.condition:
+                self.created_tasks += 1
+
+                projected_queue_duration = self.total_queue_duration + task.duration
+
+                if projected_queue_duration > self.max_queue_duration:
+                    self.rejected_tasks += 1
+
+                    print(
+                        f"Task {task.task_id} from Producer {task.producer_id} rejected. "
+                        f"Task duration: {task.duration} sec. "
+                        f"Queue duration would be: {projected_queue_duration} sec."
+                    )
+
+                    return False
+
+            self.queue.append(task)
+            self.total_queue_duration += task.duration
+            self.accepted_tasks += 1
+
+            print(
+                f"Task {task.task_id} from Producer {task.producer_id} added. "
+                f"Task duration: {task.duration} sec. "
+                f"Current queue duration: {self.total_queue_duration} sec. "
+                f"Queue length: {len(self.queue)}."
+            )
+
+            self.condition.notify()
+            return True
+        
     def worker_loop(self, worker_id: int):
         print(f"Worker {worker_id} started.")
 
